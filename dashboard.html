@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Dashboard</title>
+</head>
+<body>
+<div id="navbar"></div>
+
+<h1>User Dashboard</h1>
+
+<h2>Upcoming Appointments</h2>
+<table border="1" id="upcomingTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Service</th>
+            <th>Therapist</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>Past Appointments</h2>
+<table border="1" id="pastTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Service</th>
+            <th>Therapist</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+fetch("api/get_user_appointments.php")
+    .then(res => res.json())
+    .then(data => {
+        if (data.status !== "success") {
+            alert(data.message);
+            return;
+        }
+
+        const upcomingBody = document.querySelector("#upcomingTable tbody");
+        const pastBody = document.querySelector("#pastTable tbody");
+
+        upcomingBody.innerHTML = "";
+        pastBody.innerHTML = "";
+
+        data.upcoming.forEach(a => {
+            const row = `
+                <tr>
+                    <td>${a.appointment_id}</td>
+                    <td>${a.service_name}</td>
+                    <td>${a.therapist}</td>
+                    <td>${a.appointment_date}</td>
+                    <td>${a.start_time} - ${a.end_time}</td>
+                    <td>
+  ${a.status}
+  <button onclick="cancelAppointment(${a.appointment_id})">
+      Cancel
+  </button>
+  <button onclick="rescheduleAppointment(${a.appointment_id})">
+      Reschedule
+  </button>
+</td>
+
+
+                </tr>
+            `;
+            upcomingBody.innerHTML += row;
+        });
+
+        data.past.forEach(a => {
+            const row = `
+                <tr>
+                    <td>${a.appointment_id}</td>
+                    <td>${a.service_name}</td>
+                    <td>${a.therapist}</td>
+                    <td>${a.appointment_date}</td>
+                    <td>${a.start_time} - ${a.end_time}</td>
+                    <td>
+  ${a.status}
+  <button onclick="leaveReview(${a.appointment_id})">
+      Leave Review
+  </button>
+</td>
+
+
+                </tr>
+            `;
+            pastBody.innerHTML += row;
+        });
+    });
+    function cancelAppointment(id) {
+    if (!confirm("Cancel this appointment?")) return;
+
+    const formData = new FormData();
+    formData.append("appointment_id", id);
+
+    fetch("api/cancel_appointment.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        location.reload();
+    });
+}
+function rescheduleAppointment(id) {
+    const newDate = prompt("Enter new date (YYYY-MM-DD):");
+    if (!newDate) return;
+
+    const newTime = prompt("Enter new start time (HH:MM, 24-hour):");
+    if (!newTime) return;
+
+    // Normalize time to HH:MM:SS
+    const normalizedTime = newTime.length === 5 ? newTime + ":00" : newTime;
+
+    const formData = new FormData();
+    formData.append("appointment_id", id);
+    formData.append("appointment_date", newDate);
+    formData.append("start_time", normalizedTime);
+fetch("api/session_status.php")
+  .then(res => res.json())
+  .then(data => {
+      if (!data.logged_in) {
+          location.href = "login.html";
+      }
+  });
+
+    fetch("api/reschedule_appointment.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if (data.status === "success") {
+            location.reload();
+        }
+    });
+}
+function leaveReview(id) {
+    const rating = prompt("Enter rating (1 to 5):");
+    if (!rating) return;
+
+    const comment = prompt("Enter your review comment (optional):") || "";
+
+    const formData = new FormData();
+    formData.append("appointment_id", id);
+    formData.append("rating", rating);
+    formData.append("comment", comment);
+
+    fetch("api/submit_review.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if (data.status === "success") {
+            location.reload();
+        }
+    });
+}
+fetch("partials/navbar.html")
+  .then(res => res.text())
+  .then(html => {
+      document.getElementById("navbar").innerHTML = html;
+  });
+fetch("api/session_status.php")
+  .then(res => res.json())
+  .then(data => {
+      const guestLinks = document.getElementById("guestLinks");
+      const userLinks  = document.getElementById("userLinks");
+      const adminLinks = document.getElementById("adminLinks");
+
+      if (!data.logged_in) {
+          guestLinks.style.display = "inline";
+          userLinks.style.display  = "none";
+          adminLinks.style.display = "none";
+      } else {
+          guestLinks.style.display = "none";
+          userLinks.style.display  = "inline";
+
+          if (data.role === "admin") {
+              adminLinks.style.display = "inline";
+          } else {
+              adminLinks.style.display = "none";
+          }
+      }
+  });
+function logout() {
+    fetch("api/logout.php")
+        .then(res => res.json())
+        .then(data => {
+            // Force full UI reset
+            location.href = "index.html";
+        });
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Create Payment</title>
+</head>
+<body>
+
+<h2>Create Payment</h2>
+
+<form action="api/create_payment.php" method="POST">
+  <input name="appointment_id" placeholder="Appointment ID" required><br><br>
+
+  <input name="amount" type="number" step="0.01" placeholder="Amount" required><br><br>
+
+  <select name="payment_method">
+    <option value="cash">cash</option>
+    <option value="credit_card">credit_card</option>
+    <option value="paypal">paypal</option>
+  </select><br><br>
+
+  <select name="payment_status">
+    <option value="paid">paid</option>
+    <option value="unpaid">unpaid</option>
+    <option value="refunded">refunded</option>
+  </select><br><br>
+
+  <input name="transaction_id" placeholder="Transaction ID" required><br><br>
+
+  <button type="submit">Create Payment</button>
+</form>
+
+</body>
+</html>

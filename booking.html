@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Book Service</title>
+</head>
+<body>
+<div id="navbar"></div>
+
+<h1>Book Your Appointment</h1>
+
+<div id="serviceInfo"></div>
+
+<form id="bookingForm">
+    <input type="hidden" name="service_id" id="service_id">
+
+<label>Select Therapist:</label><br>
+<select name="therapist_id" id="therapist_id" required>
+    <option value="">-- Select Therapist --</option>
+</select><br><br>
+
+
+    <label>Date:</label><br>
+    <input type="date" name="appointment_date" id="appointment_date" required><br><br>
+
+    <label>Available Time Slots:</label><br>
+<select name="start_time" id="start_time" required>
+    <option value="">-- Select Time Slot --</option>
+</select><br><br>
+
+
+    <button type="submit">Create Appointment</button>
+</form>
+
+<div id="result"></div>
+
+<script>
+    fetch("api/session_status.php")
+  .then(res => res.json())
+  .then(data => {
+      if (!data.logged_in) {
+          alert("Please login to book an appointment.");
+          location.href = "login.html";
+      }
+  });
+
+const params = new URLSearchParams(window.location.search);
+const serviceId = params.get("service_id");
+
+if (!serviceId) {
+    document.getElementById("serviceInfo").innerHTML = "No service selected.";
+} else {
+    document.getElementById("service_id").value = serviceId;
+    document.getElementById("serviceInfo").innerHTML = "Booking for service ID: " + serviceId;
+}
+
+/* Load therapists */
+fetch("api/get_therapists.php")
+    .then(res => res.json())
+    .then(data => {
+        const select = document.getElementById("therapist_id");
+        data.therapists.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t.user_id;
+            opt.textContent = t.full_name;
+            select.appendChild(opt);
+        });
+    });
+
+/* Load slots when therapist or date changes */
+document.getElementById("therapist_id").addEventListener("change", loadSlots);
+document.getElementById("appointment_date").addEventListener("change", loadSlots);
+
+function loadSlots() {
+    const therapistId = document.getElementById("therapist_id").value;
+    const date        = document.getElementById("appointment_date").value;
+
+    if (!therapistId || !date) return;
+
+    const formData = new FormData();
+    formData.append("therapist_id", therapistId);
+    formData.append("service_id", serviceId);
+    formData.append("date", date);
+
+    fetch("api/get_available_slots.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        const slotSelect = document.getElementById("start_time");
+        slotSelect.innerHTML = '<option value="">-- Select Time Slot --</option>';
+
+        data.slots.forEach(slot => {
+            const opt = document.createElement("option");
+            opt.value = slot.start_time;
+            opt.textContent = slot.start_time + " - " + slot.end_time;
+            slotSelect.appendChild(opt);
+        });
+    });
+}
+
+/* Submit booking via AJAX */
+document.getElementById("bookingForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    fetch("api/create_appointment.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("result").innerHTML = data.message;
+    });
+});
+fetch("partials/navbar.html")
+  .then(res => res.text())
+  .then(html => {
+      document.getElementById("navbar").innerHTML = html;
+      return fetch("api/session_status.php");
+  })
+  .then(res => res.json())
+  .then(data => {
+
+      if (!data.logged_in && window.location.pathname.includes("dashboard.html")) {
+          location.href = "login.html";
+      }
+
+      if (data.logged_in && data.role !== "admin" && window.location.pathname.includes("admin.html")) {
+          location.href = "dashboard.html";
+      }
+
+      const guestLinks = document.getElementById("guestLinks");
+      const userLinks  = document.getElementById("userLinks");
+      const adminLinks = document.getElementById("adminLinks");
+
+      if (!data.logged_in) {
+          guestLinks.style.display = "inline";
+          userLinks.style.display  = "none";
+          adminLinks.style.display = "none";
+      } else {
+          guestLinks.style.display = "none";
+          userLinks.style.display  = "inline";
+
+          if (data.role === "admin") {
+              adminLinks.style.display = "inline";
+          } else {
+              adminLinks.style.display = "none";
+          }
+      }
+  });
+
+function logout() {
+    fetch("api/logout.php")
+        .then(res => res.json())
+        .then(data => {
+            // Force full UI reset
+            location.href = "index.html";
+        });
+}
+
+</script>
+
+
+</body>
+</html>

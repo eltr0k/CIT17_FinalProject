@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Update Appointment Status</title>
+</head>
+<body>
+
+<h2>Update Appointment Status (Admin or Therapist Only)</h2>
+
+<form action="api/update_appointment_status.php" method="POST">
+  <label>Appointment ID:</label><br>
+  <input name="appointment_id" required><br><br>
+
+  <label>New Status:</label><br>
+  <select name="new_status">
+    <option value="confirmed">confirmed</option>
+    <option value="completed">completed</option>
+    <option value="canceled">canceled</option>
+  </select><br><br>
+
+  <button type="submit">Update Status</button>
+</form>
+
+</body>
+</html>

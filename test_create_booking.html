@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Create Appointment</title>
+</head>
+<body>
+
+<h2>Create Appointment (Must Be Logged In)</h2>
+
+<form action="api/create_appointment.php" method="POST">
+  <label>Therapist ID:</label><br>
+  <input name="therapist_id" required><br><br>
+
+  <label>Service ID:</label><br>
+  <input name="service_id" required><br><br>
+
+  <label>Appointment Date (YYYY-MM-DD):</label><br>
+  <input name="appointment_date" required><br><br>
+
+  <label>Start Time (HH:MM:SS):</label><br>
+  <input name="start_time" required><br><br>
+
+  <button type="submit">Create Appointment</button>
+</form>
+
+</body>
+</html>

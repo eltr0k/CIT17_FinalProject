@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Wellness Center</title>
+</head>
+<body>
+
+<!-- Navbar will load here later -->
+<div id="navbar"></div>
+
+<h1>Welcome to the Wellness Center</h1>
+
+<p>Your wellness journey starts here.</p>
+
+<a href="services.html">View Services</a> |
+<a href="booking.html">Book Now</a>
+
+<script>
+fetch("partials/navbar.html")
+  .then(res => res.text())
+  .then(html => {
+      document.getElementById("navbar").innerHTML = html;
+  });
+  fetch("api/session_status.php")
+  .then(res => res.json())
+  .then(data => {
+      const guestLinks = document.getElementById("guestLinks");
+      const userLinks  = document.getElementById("userLinks");
+      const adminLinks = document.getElementById("adminLinks");
+
+      if (!data.logged_in) {
+          guestLinks.style.display = "inline";
+          userLinks.style.display  = "none";
+          adminLinks.style.display = "none";
+      } else {
+          guestLinks.style.display = "none";
+          userLinks.style.display  = "inline";
+
+          if (data.role === "admin") {
+              adminLinks.style.display = "inline";
+          } else {
+              adminLinks.style.display = "none";
+          }
+      }
+  });
+function logout() {
+    fetch("api/logout.php")
+        .then(res => res.json())
+        .then(data => {
+            // Force full UI reset
+            location.href = "index.html";
+        });
+}
+
+</script>
+
+</body>
+</html>

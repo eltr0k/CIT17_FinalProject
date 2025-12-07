@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard – Appointments</title>
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <h1>Admin Dashboard</h1>
+<h2>Revenue Summary</h2>
+
+<div id="revenueBox" style="border:1px solid #000; padding:10px; margin-bottom:20px;">
+    <p><strong>Total Revenue:</strong> ₱<span id="totalRevenue">0</span></p>
+    <p><strong>Weekly Revenue (Last 7 Days):</strong> ₱<span id="weeklyRevenue">0</span></p>
+</div>
+<h2>Weekly Revenue Trend</h2>
+
+<table border="1" id="weeklyRevenueTable">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Revenue</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<hr>
+<h2>Most Popular Services</h2>
+
+<table border="1" id="popularServicesTable">
+    <thead>
+        <tr>
+            <th>Service</th>
+            <th>Total Completed Bookings</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<hr>
+<h2>Customer Booking Volume</h2>
+
+<table border="1" id="customerVolumeTable">
+    <thead>
+        <tr>
+            <th>Customer</th>
+            <th>Total Appointments</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<hr>
+
+
+<h2>Add Therapist Availability</h2>
+
+<form id="availabilityForm">
+    <label>Therapist:</label><br>
+    <select id="avail_therapist_id" required></select><br><br>
+
+    <label>Date:</label><br>
+    <input type="date" id="avail_date" required><br><br>
+
+    <label>Start Time:</label><br>
+    <input type="time" id="avail_start" required><br><br>
+
+    <label>End Time:</label><br>
+    <input type="time" id="avail_end" required><br><br>
+
+    <button type="submit">Add Availability</button>
+</form>
+
+<hr>
+<h2>Therapist Availability</h2>
+
+<table border="1" id="availabilityTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Therapist</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<hr>
+
+<h2>All Appointments</h2>
+<h2>Payments</h2>
+
+<label>Filter by Status:</label>
+<select id="paymentStatusFilter" onchange="loadPayments()">
+    <option value="">All</option>
+    <option value="paid">paid</option>
+    <option value="unpaid">unpaid</option>
+    <option value="refunded">refunded</option>
+</select>
+
+<br><br>
+
+<table border="1" id="paymentsTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Service</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Transaction</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<hr>
+
+<label>Filter by Status:</label>
+<select id="statusFilter" onchange="loadAppointments()">
+    <option value="">All</option>
+    <option value="pending">pending</option>
+    <option value="confirmed">confirmed</option>
+    <option value="completed">completed</option>
+    <option value="canceled">canceled</option>
+</select>
+
+<br><br>
+
+<table border="1" id="appointmentsTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Therapist</th>
+            <th>Service</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Update</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+    fetch("api/session_status.php")
+  .then(res => res.json())
+  .then(data => {
+      if (!data.logged_in || data.role !== "admin") {
+          location.href = "login.html";
+      }
+  });
+
+function loadAppointments() {
+    fetch("api/get_all_appointments.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const filter = document.getElementById("statusFilter").value;
+            const tbody = document.querySelector("#appointmentsTable tbody");
+            tbody.innerHTML = "";
+
+            data.appointments.forEach(a => {
+                if (filter && a.status !== filter) return;
+
+                const row = `
+                    <tr>
+                        <td>${a.appointment_id}</td>
+                        <td>${a.customer}</td>
+                        <td>${a.therapist}</td>
+                        <td>${a.service_name}</td>
+                        <td>${a.appointment_date}</td>
+                        <td>${a.start_time} - ${a.end_time}</td>
+                        <td>${a.status}</td>
+                        <td>
+                            <select onchange="updateStatus(${a.appointment_id}, this.value)">
+                                <option value="">--change--</option>
+                                <option value="confirmed">confirmed</option>
+                                <option value="completed">completed</option>
+                                <option value="canceled">canceled</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+
+function updateStatus(id, newStatus) {
+    if (!newStatus) return;
+
+    const formData = new FormData();
+    formData.append("appointment_id", id);
+    formData.append("new_status", newStatus);
+
+    fetch("api/update_appointment_status.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        loadAppointments();
+    });
+}
+
+/* Initial load */
+loadAppointments();
+
+/* Load therapists for availability form */
+fetch("api/get_therapists.php")
+    .then(res => res.json())
+    .then(data => {
+        const select = document.getElementById("avail_therapist_id");
+        data.therapists.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t.user_id;
+            opt.textContent = t.full_name;
+            select.appendChild(opt);
+        });
+    });
+document.getElementById("availabilityForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const formData = new FormData();
+    formData.append("therapist_id", document.getElementById("avail_therapist_id").value);
+    formData.append("date", document.getElementById("avail_date").value);
+    formData.append("start_time", document.getElementById("avail_start").value);
+    formData.append("end_time", document.getElementById("avail_end").value);
+
+    fetch("api/add_availability.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+    });
+});
+function loadAvailability() {
+    fetch("api/get_all_availability.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const tbody = document.querySelector("#availabilityTable tbody");
+            tbody.innerHTML = "";
+
+            data.availability.forEach(v => {
+                const row = `
+                    <tr>
+                        <td>${v.availability_id}</td>
+                        <td>${v.therapist}</td>
+                        <td>${v.date}</td>
+                        <td>${v.start_time} - ${v.end_time}</td>
+                        <td>
+                            <button onclick="deleteAvailability(${v.availability_id})">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+function deleteAvailability(id) {
+    if (!confirm("Delete this availability slot?")) return;
+
+    const formData = new FormData();
+    formData.append("availability_id", id);
+
+    fetch("api/delete_availability.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if (data.status === "success") {
+            loadRevenue();
+loadWeeklyRevenue();
+loadPopularServices();
+loadCustomerVolume();
+loadAvailability();
+loadAppointments();
+loadPayments();
+
+
+
+
+
+        }
+    });
+}
+function loadPayments() {
+    fetch("api/get_all_payments.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const filter = document.getElementById("paymentStatusFilter").value;
+            const tbody = document.querySelector("#paymentsTable tbody");
+            tbody.innerHTML = "";
+
+            data.payments.forEach(p => {
+                if (filter && p.payment_status !== filter) return;
+
+                const row = `
+                    <tr>
+                        <td>${p.payment_id}</td>
+                        <td>${p.customer}</td>
+                        <td>${p.service_name}</td>
+                        <td>${p.amount}</td>
+                        <td>${p.payment_method}</td>
+                        <td>
+  ${p.payment_status}
+  ${
+    p.payment_status === "paid"
+    ? `<button onclick="refundPayment(${p.payment_id})">Refund</button>`
+    : ""
+  }
+</td>
+
+                        <td>${p.transaction_id}</td>
+                        <td>${p.payment_date}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+function refundPayment(id) {
+    if (!confirm("Refund this payment? This action cannot be undone.")) return;
+
+    const formData = new FormData();
+    formData.append("payment_id", id);
+
+    fetch("api/refund_payment.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if (data.status === "success") {
+            loadPayments();
+        }
+    });
+}
+function loadRevenue() {
+    fetch("api/get_revenue_summary.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            document.getElementById("totalRevenue").textContent  = data.total_revenue;
+            document.getElementById("weeklyRevenue").textContent = data.weekly_revenue;
+        });
+}
+function loadWeeklyRevenue() {
+    fetch("api/get_weekly_revenue_trend.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const tbody = document.querySelector("#weeklyRevenueTable tbody");
+            tbody.innerHTML = "";
+
+            data.trend.forEach(r => {
+                const row = `
+                    <tr>
+                        <td>${r.rev_date}</td>
+                        <td>₱${r.daily_total}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+function loadPopularServices() {
+    fetch("api/get_popular_services.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const tbody = document.querySelector("#popularServicesTable tbody");
+            tbody.innerHTML = "";
+
+            data.popular_services.forEach(s => {
+                const row = `
+                    <tr>
+                        <td>${s.service_name}</td>
+                        <td>${s.total_bookings}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+function loadCustomerVolume() {
+    fetch("api/get_customer_booking_volume.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const tbody = document.querySelector("#customerVolumeTable tbody");
+            tbody.innerHTML = "";
+
+            data.customer_volume.forEach(c => {
+                const row = `
+                    <tr>
+                        <td>${c.customer}</td>
+                        <td>${c.total_bookings}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+fetch("partials/navbar.html")
+  .then(res => res.text())
+  .then(html => {
+      document.getElementById("navbar").innerHTML = html;
+      return fetch("api/session_status.php");
+  })
+  .then(res => res.json())
+  .then(data => {
+
+      if (!data.logged_in && window.location.pathname.includes("dashboard.html")) {
+          location.href = "login.html";
+      }
+
+      if (data.logged_in && data.role !== "admin" && window.location.pathname.includes("admin.html")) {
+          location.href = "dashboard.html";
+      }
+
+      const guestLinks = document.getElementById("guestLinks");
+      const userLinks  = document.getElementById("userLinks");
+      const adminLinks = document.getElementById("adminLinks");
+
+      if (!data.logged_in) {
+          guestLinks.style.display = "inline";
+          userLinks.style.display  = "none";
+          adminLinks.style.display = "none";
+      } else {
+          guestLinks.style.display = "none";
+          userLinks.style.display  = "inline";
+
+          if (data.role === "admin") {
+              adminLinks.style.display = "inline";
+          } else {
+              adminLinks.style.display = "none";
+          }
+      }
+  });
+
+function logout() {
+    fetch("api/logout.php")
+        
+        .then(res => res.json())
+        .then(data => {
+            // Force full UI reset
+            location.href = "index.html";
+        });
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Services</title>
+    <style>
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            border: 1px solid #ccc;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .price {
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        button {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<div id="navbar"></div>
+
+<h1>Our Services</h1>
+
+<div id="servicesGrid" class="grid"></div>
+
+<script>
+fetch("api/get_all_services.php")
+    .then(res => res.json())
+    .then(data => {
+        if (data.status !== "success") {
+            alert("Failed to load services");
+            return;
+        }
+
+        const grid = document.getElementById("servicesGrid");
+        grid.innerHTML = "";
+
+        data.services.forEach(service => {
+            const card = `
+                <div class="card">
+                    <h3>${service.service_name}</h3>
+                    <p>${service.description}</p>
+                    <p>Duration: ${service.duration} mins</p>
+                    <p class="price">₱${service.price}</p>
+                    <button onclick="bookService(${service.service_id})">
+                        Book This Service
+                    </button>
+                </div>
+            `;
+            grid.innerHTML += card;
+        });
+    });
+
+function bookService(serviceId) {
+    window.location.href = "booking.html?service_id=" + serviceId;
+}
+fetch("partials/navbar.html")
+  .then(res => res.text())
+  .then(html => {
+      document.getElementById("navbar").innerHTML = html;
+  });
+fetch("api/session_status.php")
+  .then(res => res.json())
+  .then(data => {
+      const guestLinks = document.getElementById("guestLinks");
+      const userLinks  = document.getElementById("userLinks");
+      const adminLinks = document.getElementById("adminLinks");
+
+      if (!data.logged_in) {
+          guestLinks.style.display = "inline";
+          userLinks.style.display  = "none";
+          adminLinks.style.display = "none";
+      } else {
+          guestLinks.style.display = "none";
+          userLinks.style.display  = "inline";
+
+          if (data.role === "admin") {
+              adminLinks.style.display = "inline";
+          } else {
+              adminLinks.style.display = "none";
+          }
+      }
+  });
+function logout() {
+    fetch("api/logout.php")
+        .then(res => res.json())
+        .then(data => {
+            // Force full UI reset
+            location.href = "index.html";
+        });
+}
+
+</script>
+
+</body>
+</html>

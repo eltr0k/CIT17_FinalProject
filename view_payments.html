@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>View All Payments</title>
+</head>
+<body>
+
+<h2>All Payments (Admin)</h2>
+
+<button onclick="loadPayments()">Load Payments</button>
+
+<table border="1" cellpadding="5" cellspacing="0" id="paymentsTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Service</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Transaction</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+function loadPayments() {
+    fetch("api/get_all_payments.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                alert(data.message);
+                return;
+            }
+
+            const tbody = document.querySelector("#paymentsTable tbody");
+            tbody.innerHTML = "";
+
+            data.payments.forEach(p => {
+                const row = `
+                    <tr>
+                        <td>${p.payment_id}</td>
+                        <td>${p.customer}</td>
+                        <td>${p.service_name}</td>
+                        <td>${p.amount}</td>
+                        <td>${p.payment_method}</td>
+                        <td>${p.payment_status}</td>
+                        <td>${p.transaction_id}</td>
+                        <td>${p.payment_date}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+}
+</script>
+<form action="api/logout.php" method="POST">
+    <button type="submit">Logout</button>
+</form>
+
+</body>
+</html>

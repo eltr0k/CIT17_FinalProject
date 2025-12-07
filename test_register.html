@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Register</title>
+</head>
+<body>
+
+<form action="api/register.php" method="POST">
+  <input name="full_name" placeholder="Full Name" required><br>
+  <input name="email" placeholder="Email" required><br>
+  <input name="phone_number" placeholder="Phone"><br>
+  <input name="password" type="password" placeholder="Password" required><br>
+
+  <select name="role">
+    <option value="customer">Customer</option>
+    <option value="therapist">Therapist</option>
+  </select><br><br>
+
+  <button type="submit">Register</button>
+</form>
+
+</body>
+</html>
